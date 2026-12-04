@@ -102,7 +102,7 @@
     for (const kind of kinds) cache[kind] = [];
     refreshView();
     member = (await (await authorized('/rest/v1/rpc/ml_is_member',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json()) === true;
-    if (!member) { status('Ditt konto väntar på medlemskap.'); message('Du är inloggad men behöver godkänt medlemskap. Kontakta administratören.'); open(); return; }
+    if (!member) { await updatePanel(); status('Ditt konto väntar på medlemskap.'); message('Du är inloggad men behöver godkänt medlemskap. Kontakta administratören.'); open(); return; }
     const rows = await (await authorized('/rest/v1/posts?select=kind,payload&order=created_at.desc&limit=200')).json();
     for (const kind of kinds) cache[kind] = [];
     for (const row of rows) {
@@ -202,6 +202,44 @@
       saveSession(); buttonState(); await load();
     } catch (e) { await signOut(); open(); message(e.message,true); }
   }
+  const panel = document.createElement('section');
+  panel.hidden = true;
+  panel.innerHTML = '<hr><h3>Medlemskap</h3><p id="ml-member-info"></p><form id="ml-invite-form"><label for="ml-invite-code">Inbjudningskod</label><input id="ml-invite-code" required autocomplete="off"><button class="ml-auth-primary">Lös in kod</button></form><button type="button" class="ml-auth-secondary" id="ml-check-member">Uppdatera medlemskap</button><section id="ml-admin" hidden><h3>Medlemsadministration</h3><button type="button" class="ml-auth-secondary" id="ml-admin-refresh">Visa medlemmar</button><div id="ml-admin-list"></div></section>';
+  $('ml-auth-message').before(panel);
+  const rpc = async (name,args={}) => {
+    const res = await authorized('/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)});
+    const body = await res.text(); return body ? JSON.parse(body) : null;
+  };
+  async function updatePanel() {
+    panel.hidden = !session;
+    $('ml-admin').hidden = true;
+    $('ml-admin-list').replaceChildren();
+    if (!session) return;
+    $('ml-member-info').textContent = member ? 'Du är godkänd medlem.' : 'Du behöver godkänt medlemskap.';
+    $('ml-invite-form').hidden = member;
+    try { $('ml-admin').hidden = (await rpc('ml_is_admin')) !== true; } catch { $('ml-admin').hidden = true; }
+  }
+  $('ml-auth-open').addEventListener('click',()=>updatePanel());
+  $('ml-check-member').addEventListener('click',async()=>{try{await load();await updatePanel();}catch(e){message(e.message,true);}});
+  $('ml-invite-form').addEventListener('submit',async e=>{
+    e.preventDefault(); const btn=e.currentTarget.querySelector('button'); btn.disabled=true;
+    try { if(await rpc('ml_redeem',{p_code:$('ml-invite-code').value.trim()})!==true) throw Error('Koden kunde inte lösas in.'); $('ml-invite-code').value=''; await load(); await updatePanel(); message(member?'Medlemskapet är aktivt.':'Koden har lösts in.'); } catch(e){message(e.message,true);} finally{btn.disabled=false;}
+  });
+  async function listMembers(){
+    const list=$('ml-admin-list'); list.replaceChildren();
+    if(await rpc('ml_is_admin')!==true) throw Error('Administratörsbehörighet krävs.');
+    const rows=await rpc('ml_list_members');
+    for(const row of rows){
+      const item=document.createElement('div'); item.style.cssText='padding:10px 0;border-bottom:1px solid #d5b698;overflow-wrap:anywhere';
+      const label=document.createElement('div'); label.textContent=(row.email||row.user_id)+' — '+(row.admin?'Administratör':row.approved?'Godkänd':'Ej godkänd'); item.append(label);
+      if(!row.admin && row.user_id!==session.user.id){
+        const btn=document.createElement('button'); btn.type='button';btn.className='ml-auth-secondary';btn.textContent=row.approved?'Återkalla':'Godkänn';
+        btn.addEventListener('click',async()=>{if(!confirm(btn.textContent+' medlemskapet?'))return;btn.disabled=true;try{await rpc('ml_approve',{p_user:row.user_id,p_approved:!row.approved});await listMembers();}catch(e){message(e.message,true);btn.disabled=false;}});item.append(btn);
+      } list.append(item);
+    }
+  }
+  $('ml-admin-refresh').addEventListener('click',()=>listMembers().catch(e=>message(e.message,true)));
+  $('ml-auth-logout').addEventListener('click',()=>{panel.hidden=true;$('ml-admin-list').replaceChildren();});
   buttonState();
   async function restore() {
     const p = new URLSearchParams(location.hash.slice(1));
