@@ -6,6 +6,8 @@
   const cache = window.communityCache = Object.fromEntries(kinds.map(kind => [kind, []]));
   let session = null;
   let member = false;
+  const sessionKey = 'ml-session-v1';
+  function saveSession() { try { if (session) sessionStorage.setItem(sessionKey,JSON.stringify(session)); else sessionStorage.removeItem(sessionKey); } catch {} }
   const redirect = 'https://tuffysan.github.io/malmo-living/';
   let busy = false;
   const endpoint = (cfg.url || '').replace(/\/$/, '');
@@ -81,6 +83,7 @@
     if (!session?.refresh_token) throw Error('Logga in igen.');
     const response = await request('/auth/v1/token?grant_type=refresh_token', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({refresh_token:session.refresh_token}) }, cfg.key);
     session = await response.json();
+    saveSession();
   }
   async function authorized(path,options={}) {
     if (!session) throw Error('Logga in för att fortsätta.');
@@ -122,6 +125,7 @@
   async function signOut() {
     if (session) try { await authorized('/auth/v1/logout', {method:'POST'}); } catch {}
     session = null;
+    saveSession();
     member = false;
     for (const kind of kinds) cache[kind] = [];
     buttonState(); message('Du är utloggad.'); refreshView(); status('Du är utloggad.');
@@ -139,6 +143,7 @@
       if (!data.access_token || !data.user?.id) throw Error('Inloggningen kunde inte slutföras.');
       session = data;
       if (!session.expires_at && session.expires_in) session.expires_at = Math.floor(Date.now()/1000) + session.expires_in;
+      saveSession();
       $('ml-auth-password').value = '';
       buttonState(); message('Välkommen! Du är inloggad.');
       await load();
@@ -194,10 +199,15 @@
       const user = await (await request('/auth/v1/user',{},token)).json();
       if (!user.id) throw Error('Ogiltig session.');
       session = {access_token:token,refresh_token:p.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(p.get('expires_in')||3600),user};
-      buttonState(); await load();
+      saveSession(); buttonState(); await load();
     } catch (e) { await signOut(); open(); message(e.message,true); }
   }
   buttonState();
-  completeFacebook();
+  async function restore() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (p.has('access_token') || p.has('error')) { await completeFacebook(); return; }
+    try { session = JSON.parse(sessionStorage.getItem(sessionKey) || 'null'); if (!session) return; buttonState(); await load(); } catch { await signOut(); }
+  }
+  restore();
   status(endpoint && cfg.key ? 'Logga in för att läsa grannarnas bidrag.' : 'Supabase saknar konfiguration.');
 })();
