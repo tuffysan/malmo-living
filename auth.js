@@ -8,6 +8,12 @@
   let member = false;
   const sessionKey = 'ml-session-v1';
   function saveSession() { try { if (session) sessionStorage.setItem(sessionKey,JSON.stringify(session)); else sessionStorage.removeItem(sessionKey); } catch {} }
+  const inviteParams = new URLSearchParams(location.hash.slice(1));
+  if (inviteParams.has('invite')) {
+    const code=inviteParams.get('invite');
+    if (/^[a-f0-9]{32}$/i.test(code)) sessionStorage.setItem('ml-pending-invite',code);
+    history.replaceState(null,'',location.pathname+location.search);
+  }
   const redirect = 'https://tuffysan.github.io/malmo-living/';
   let busy = false;
   const endpoint = (cfg.url || '').replace(/\/$/, '');
@@ -28,7 +34,7 @@
       #ml-auth-dialog .ml-auth-body{padding:23px 28px 29px}
       #ml-auth-dialog label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
       #ml-auth-dialog input{width:100%;border:1px solid #c9b698;background:#fff;border-radius:12px;padding:12px 14px;font:inherit}
-      #ml-auth-dialog button{cursor:pointer}
+      #ml-auth-dialog [hidden]{display:none!important} #ml-auth-dialog button{cursor:pointer}
       #ml-auth-dialog .ml-auth-primary{width:100%;margin-top:19px;border:0;border-radius:13px;padding:13px;background:#a21930;color:white;font-weight:700;font-size:16px}
       #ml-auth-dialog .ml-auth-secondary{border:0;background:transparent;color:#8e1929;text-decoration:underline;padding:8px;font-weight:600}
       #ml-auth-dialog .ml-auth-close{position:absolute;right:13px;top:10px;border:0;border-radius:50%;width:36px;height:36px;background:#fff9;font-size:24px}
@@ -218,13 +224,14 @@
     if (!session) return;
     $('ml-member-info').textContent = member ? 'Du är godkänd medlem.' : 'Du behöver godkänt medlemskap.';
     $('ml-invite-form').hidden = member;
+    if (!member) $('ml-invite-code').value = sessionStorage.getItem('ml-pending-invite') || $('ml-invite-code').value;
     try { $('ml-admin').hidden = (await rpc('ml_is_admin')) !== true; } catch { $('ml-admin').hidden = true; }
   }
   $('ml-auth-open').addEventListener('click',()=>updatePanel());
   $('ml-check-member').addEventListener('click',async()=>{try{await load();await updatePanel();}catch(e){message(e.message,true);}});
   $('ml-invite-form').addEventListener('submit',async e=>{
     e.preventDefault(); const btn=e.currentTarget.querySelector('button'); btn.disabled=true;
-    try { if(await rpc('ml_redeem',{p_code:$('ml-invite-code').value.trim()})!==true) throw Error('Koden kunde inte lösas in.'); $('ml-invite-code').value=''; await load(); await updatePanel(); message(member?'Medlemskapet är aktivt.':'Koden har lösts in.'); } catch(e){message(e.message,true);} finally{btn.disabled=false;}
+    try { if(await rpc('ml_redeem',{p_code:$('ml-invite-code').value.trim()})!==true) throw Error('Koden kunde inte lösas in.'); $('ml-invite-code').value=''; sessionStorage.removeItem('ml-pending-invite'); await load(); await updatePanel(); message(member?'Medlemskapet är aktivt.':'Koden har lösts in.'); } catch(e){message(e.message,true);} finally{btn.disabled=false;}
   });
   async function listMembers(){
     const list=$('ml-admin-list'); list.replaceChildren();
@@ -258,12 +265,14 @@
   $('ml-auth-logout').addEventListener('click',()=>$('ml-invites-list').replaceChildren());
   $('ml-admin-refresh').addEventListener('click',()=>listMembers().catch(e=>message(e.message,true)));
   $('ml-auth-logout').addEventListener('click',()=>{panel.hidden=true;$('ml-admin-list').replaceChildren();});
+  $('ml-admin-refresh').hidden=true;
+  invites.hidden=true;
   buttonState();
   async function restore() {
     const p = new URLSearchParams(location.hash.slice(1));
     if (p.has('access_token') || p.has('error')) { await completeFacebook(); return; }
     try { session = JSON.parse(sessionStorage.getItem(sessionKey) || 'null'); if (!session) return; buttonState(); await load(); } catch { await signOut(); }
   }
-  restore();
+  restore().then(()=>{if(sessionStorage.getItem('ml-pending-invite')&&!member){open();if(!session)message('Logga in för att använda din inbjudan.');}});
   status(endpoint && cfg.key ? 'Logga in för att läsa grannarnas bidrag.' : 'Supabase saknar konfiguration.');
 })();
