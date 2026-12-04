@@ -5,6 +5,8 @@
   const kinds = ['greet','tree','help','recipe','pyntgallery','ml-rim-book'];
   const cache = window.communityCache = Object.fromEntries(kinds.map(kind => [kind, []]));
   let session = null;
+  let member = false;
+  const redirect = 'https://tuffysan.github.io/malmo-living/';
   let busy = false;
   const endpoint = (cfg.url || '').replace(/\/$/, '');
   const $ = id => document.getElementById(id);
@@ -40,14 +42,14 @@
     <dialog id="ml-auth-dialog" aria-labelledby="ml-auth-title">
       <div class="ml-auth-top"><button class="ml-auth-close" id="ml-auth-close" type="button" aria-label="Stäng">×</button><div style="font-size:38px" aria-hidden="true">🏠🎄</div><h2 id="ml-auth-title">Välkommen hem!</h2><p>Logga in som boende i Malmö Living för att se och dela grannarnas julhälsningar, julrim och bilder.</p></div>
       <div class="ml-auth-body">
-        <form id="ml-auth-form">
+        <button type="button" class="ml-auth-primary" id="ml-facebook" style="background:#1877f2">Fortsätt med Facebook</button><form id="ml-auth-form">
           <label for="ml-auth-email">E-postadress</label><input id="ml-auth-email" type="email" autocomplete="username" required>
           <label for="ml-auth-password">Lösenord</label><input id="ml-auth-password" type="password" autocomplete="current-password" required>
           <button type="submit" class="ml-auth-primary" id="ml-auth-submit">Logga in</button>
         </form>
         <p id="ml-auth-message" role="status" aria-live="polite"></p>
         <div class="ml-auth-actions"><button type="button" class="ml-auth-secondary" id="ml-auth-forgot">Glömt lösenord?</button><button type="button" class="ml-auth-secondary" id="ml-auth-logout" hidden>Logga ut</button></div>
-        <p style="font-size:12px;text-align:center;color:#655b50;margin:17px 0 0">Endast för inbjudna boende. Kontakta ansvarig om du saknar konto.</p>
+        <p style="font-size:12px;text-align:center;color:#655b50;margin:17px 0 0">Endast för godkända boende. Kontakta ansvarig om du saknar medlemskap.<br><a href="privacy.html">Integritetspolicy</a> · <a href="terms.html">Villkor</a> · <a href="data-deletion.html">Dataradering</a></p>
       </div>
     </dialog>`;
   document.body.append(ui);
@@ -61,6 +63,7 @@
   const buttonState = () => {
     $('ml-auth-open').textContent = session ? '🎄 Mitt boendekonto' : '🎄 Logga in';
     $('ml-auth-form').hidden = !!session;
+    $('ml-facebook').hidden = !!session;
     $('ml-auth-forgot').hidden = !!session;
     $('ml-auth-logout').hidden = !session;
   };
@@ -92,6 +95,11 @@
   }
   function refreshView() { if (typeof window.refresh === 'function') window.refresh(); }
   async function load() {
+    member = false;
+    for (const kind of kinds) cache[kind] = [];
+    refreshView();
+    member = (await (await authorized('/rest/v1/rpc/ml_is_member',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json()) === true;
+    if (!member) { status('Ditt konto väntar på medlemskap.'); message('Du är inloggad men behöver godkänt medlemskap. Kontakta administratören.'); open(); return; }
     const rows = await (await authorized('/rest/v1/posts?select=kind,payload&order=created_at.desc&limit=200')).json();
     for (const kind of kinds) cache[kind] = [];
     for (const row of rows) {
@@ -114,6 +122,7 @@
   async function signOut() {
     if (session) try { await authorized('/auth/v1/logout', {method:'POST'}); } catch {}
     session = null;
+    member = false;
     for (const kind of kinds) cache[kind] = [];
     buttonState(); message('Du är utloggad.'); refreshView(); status('Du är utloggad.');
   }
@@ -133,7 +142,7 @@
       $('ml-auth-password').value = '';
       buttonState(); message('Välkommen! Du är inloggad.');
       await load();
-      dialog.close();
+      if (member) dialog.close();
     } catch (error) { message(error.message, true); }
     finally { submit.disabled = false; }
   });
@@ -149,6 +158,7 @@
   window.communityAdd = async (kind, value) => {
     if (!kinds.includes(kind)) return false;
     if (!session) { open(); message('Logga in för att dela med grannarna.'); return false; }
+    if (!member) { open(); message('Du behöver godkänt medlemskap.'); return false; }
     if (busy) return false;
     busy = true;
     let imagePath = null;
@@ -173,6 +183,21 @@
   };
   window.communitySync = () => load().catch(error => status('Kunde inte uppdatera: ' + error.message));
   window.addEventListener('pageshow', () => { if (session) window.communitySync(); });
+  $('ml-facebook').addEventListener('click', () => { if (!endpoint || !cfg.key) { message('Supabase saknar konfiguration.',true); return; } location.assign(endpoint + '/auth/v1/authorize?provider=facebook&redirect_to=' + encodeURIComponent(redirect)); });
+  async function completeFacebook() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (!p.has('access_token') && !p.has('error')) return;
+    history.replaceState(null,'',location.pathname + location.search);
+    if (p.has('error')) { open(); message(p.get('error_description') || 'Facebook-inloggningen misslyckades.',true); return; }
+    try {
+      const token = p.get('access_token');
+      const user = await (await request('/auth/v1/user',{},token)).json();
+      if (!user.id) throw Error('Ogiltig session.');
+      session = {access_token:token,refresh_token:p.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(p.get('expires_in')||3600),user};
+      buttonState(); await load();
+    } catch (e) { await signOut(); open(); message(e.message,true); }
+  }
   buttonState();
+  completeFacebook();
   status(endpoint && cfg.key ? 'Logga in för att läsa grannarnas bidrag.' : 'Supabase saknar konfiguration.');
 })();
