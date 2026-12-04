@@ -53,6 +53,11 @@
       </div>
     </dialog>`;
   document.body.append(ui);
+  const footer = document.createElement('footer');
+  footer.setAttribute('aria-label','Information om Malmö Living');
+  footer.style.cssText='padding:24px 16px 110px;text-align:center;background:#173d32;color:#fff4d8;font:14px/1.8 system-ui';
+  footer.innerHTML='<strong>Malmö Living · God jul!</strong><nav aria-label="Juridisk information"><a style="color:inherit" href="./privacy.html">Integritetspolicy</a> · <a style="color:inherit" href="./terms.html">Användarvillkor</a> · <a style="color:inherit" href="./data-deletion.html">Dataradering</a></nav>';
+  document.body.append(footer);
   const dialog = $('ml-auth-dialog');
   const message = (text, error = false) => { $('ml-auth-message').textContent = text; $('ml-auth-message').dataset.error = String(error); };
   const status = text => { $('ml-auth-status').textContent = text; };
@@ -64,7 +69,7 @@
     $('ml-facebook').hidden = !!session;
     $('ml-invite').hidden = !session || member;
     $('ml-profile').textContent = session ? (session.user?.user_metadata?.full_name || session.user?.email || 'Boende') : '';
-    if (!session) $('ml-admin').replaceChildren();
+    if (!session || !admin) $('ml-admin').replaceChildren();
     $('ml-auth-open').textContent = session ? '🎄 Mitt boendekonto' : '🎄 Logga in';
     $('ml-auth-form').hidden = !!session;
     $('ml-auth-forgot').hidden = !!session;
@@ -99,6 +104,7 @@
   function refreshView() { if (typeof window.refresh === 'function') window.refresh(); }
   async function rpc(name, body={}) { return (await authorized('/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json(); }
   async function load() {
+    if (!session) return;
     member = await rpc('ml_is_member'); admin = await rpc('ml_is_admin'); buttonState();
     if (!member) { for(const kind of kinds) cache[kind]=[]; refreshView(); open(); message('Ange medlemskod eller invänta administratörens godkännande.'); return; }
     if(admin) await showAdmin();
@@ -202,9 +208,10 @@
   }
   async function finishOAuth(){
     const url=new URL(location.href),code=url.searchParams.get('code'),verifier=sessionStorage.getItem('ml-pkce');
+    if(url.searchParams.has('error')) { open(); message('Facebook-inloggningen avbröts eller misslyckades.',true); return; }
     if(!code||!verifier)return;
     sessionStorage.removeItem('ml-pkce');url.searchParams.delete('code');history.replaceState(null,'',url);
-    try{session=await (await request('/auth/v1/token?grant_type=pkce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:verifier})},cfg.key)).json();buttonState();await load();}catch(e){open();message(e.message,true);}
+    try{session=await (await request('/auth/v1/token?grant_type=pkce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:verifier})},cfg.key)).json();if(!session.access_token || !session.user?.id) { session=null; throw Error('Inloggningen kunde inte slutföras.'); } buttonState();await load();}catch(e){open();message(e.message,true);}
   }
   buttonState();finishOAuth();
   status(endpoint && cfg.key ? 'Logga in för att läsa grannarnas bidrag.' : 'Supabase saknar konfiguration.');
