@@ -6,6 +6,8 @@
   const cache = window.communityCache = Object.fromEntries(kinds.map(kind => [kind, []]));
   let session = null;
   let busy = false;
+  let member = false;
+  let admin = false;
   const endpoint = (cfg.url || '').replace(/\/$/, '');
   const $ = id => document.getElementById(id);
   const originalRead = window.communityRead;
@@ -40,14 +42,14 @@
     <dialog id="ml-auth-dialog" aria-labelledby="ml-auth-title">
       <div class="ml-auth-top"><button class="ml-auth-close" id="ml-auth-close" type="button" aria-label="Stäng">×</button><div style="font-size:38px" aria-hidden="true">🏠🎄</div><h2 id="ml-auth-title">Välkommen hem!</h2><p>Logga in som boende i Malmö Living för att se och dela grannarnas julhälsningar, julrim och bilder.</p></div>
       <div class="ml-auth-body">
-        <form id="ml-auth-form">
+        <button id="ml-facebook" type="button" class="ml-auth-primary" style="background:#1877f2">Logga in med Facebook</button><div id="ml-profile"></div><form id="ml-invite" hidden><label for="ml-code">Medlemskod</label><input id="ml-code" required maxlength="128"><button class="ml-auth-primary">Ansök om medlemskap</button></form><div id="ml-admin"></div><form id="ml-auth-form">
           <label for="ml-auth-email">E-postadress</label><input id="ml-auth-email" type="email" autocomplete="username" required>
           <label for="ml-auth-password">Lösenord</label><input id="ml-auth-password" type="password" autocomplete="current-password" required>
           <button type="submit" class="ml-auth-primary" id="ml-auth-submit">Logga in</button>
         </form>
         <p id="ml-auth-message" role="status" aria-live="polite"></p>
         <div class="ml-auth-actions"><button type="button" class="ml-auth-secondary" id="ml-auth-forgot">Glömt lösenord?</button><button type="button" class="ml-auth-secondary" id="ml-auth-logout" hidden>Logga ut</button></div>
-        <p style="font-size:12px;text-align:center;color:#655b50;margin:17px 0 0">Endast för inbjudna boende. Kontakta ansvarig om du saknar konto.</p>
+        <p style="font-size:12px;text-align:center;color:#655b50;margin:17px 0 0">Endast för godkända boende. <a href="./privacy.html">Integritet</a> · <a href="./terms.html">Villkor</a> · <a href="./data-deletion.html">Radera konto</a></p>
       </div>
     </dialog>`;
   document.body.append(ui);
@@ -59,6 +61,10 @@
   $('ml-auth-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   const buttonState = () => {
+    $('ml-facebook').hidden = !!session;
+    $('ml-invite').hidden = !session || member;
+    $('ml-profile').textContent = session ? (session.user?.user_metadata?.full_name || session.user?.email || 'Boende') : '';
+    if (!session) $('ml-admin').replaceChildren();
     $('ml-auth-open').textContent = session ? '🎄 Mitt boendekonto' : '🎄 Logga in';
     $('ml-auth-form').hidden = !!session;
     $('ml-auth-forgot').hidden = !!session;
@@ -91,7 +97,11 @@
     return response;
   }
   function refreshView() { if (typeof window.refresh === 'function') window.refresh(); }
+  async function rpc(name, body={}) { return (await authorized('/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json(); }
   async function load() {
+    member = await rpc('ml_is_member'); admin = await rpc('ml_is_admin'); buttonState();
+    if (!member) { for(const kind of kinds) cache[kind]=[]; refreshView(); open(); message('Ange medlemskod eller invänta administratörens godkännande.'); return; }
+    if(admin) await showAdmin();
     const rows = await (await authorized('/rest/v1/posts?select=kind,payload&order=created_at.desc&limit=200')).json();
     for (const kind of kinds) cache[kind] = [];
     for (const row of rows) {
@@ -113,7 +123,7 @@
   }
   async function signOut() {
     if (session) try { await authorized('/auth/v1/logout', {method:'POST'}); } catch {}
-    session = null;
+    session = null; member = false; admin = false;
     for (const kind of kinds) cache[kind] = [];
     buttonState(); message('Du är utloggad.'); refreshView(); status('Du är utloggad.');
   }
@@ -133,7 +143,7 @@
       $('ml-auth-password').value = '';
       buttonState(); message('Välkommen! Du är inloggad.');
       await load();
-      dialog.close();
+      if(member) dialog.close();
     } catch (error) { message(error.message, true); }
     finally { submit.disabled = false; }
   });
@@ -148,7 +158,7 @@
   /* Befintliga menyer använder en global communityAdd-funktion. */
   window.communityAdd = async (kind, value) => {
     if (!kinds.includes(kind)) return false;
-    if (!session) { open(); message('Logga in för att dela med grannarna.'); return false; }
+    if (!session || !member) { open(); message('Logga in och bli godkänd för att dela med grannarna.'); return false; }
     if (busy) return false;
     busy = true;
     let imagePath = null;
@@ -173,6 +183,29 @@
   };
   window.communitySync = () => load().catch(error => status('Kunde inte uppdatera: ' + error.message));
   window.addEventListener('pageshow', () => { if (session) window.communitySync(); });
-  buttonState();
+  $('ml-facebook').onclick = async () => {
+    try {
+      const bytes=crypto.getRandomValues(new Uint8Array(32));
+      const b64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      const verifier=b64(bytes);
+      const challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+      sessionStorage.setItem('ml-pkce',verifier);
+      const redirect=new URL('./',location.href).href;
+      location.assign(endpoint+'/auth/v1/authorize?'+new URLSearchParams({provider:'facebook',redirect_to:redirect,code_challenge:challenge,code_challenge_method:'s256',scopes:'email'}));
+    } catch(e){message(e.message,true);}
+  };
+  $('ml-invite').onsubmit=async e=>{e.preventDefault();try{const ok=await rpc('ml_redeem',{p_code:$('ml-code').value.trim()});message(ok?'Ansökan mottagen. Invänta godkännande.':'Koden är ogiltig eller ansökan finns redan.',!ok);$('ml-code').value='';}catch(e){message(e.message,true);}};
+  async function showAdmin(){
+    const root=$('ml-admin');root.replaceChildren();
+    const rows=await rpc('ml_list_members');
+    for(const row of rows){const line=document.createElement('p');line.textContent=(row.email||row.user_id)+' – '+(row.approved?'Godkänd':'Väntar')+' ';if(!row.admin){const b=document.createElement('button');b.type='button';b.textContent=row.approved?'Spärra':'Godkänn';b.onclick=async()=>{try{await authorized('/rest/v1/rpc/ml_approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_user:row.user_id,p_approved:!row.approved})});await showAdmin();}catch(e){message(e.message,true);}};line.append(b);}root.append(line);}
+  }
+  async function finishOAuth(){
+    const url=new URL(location.href),code=url.searchParams.get('code'),verifier=sessionStorage.getItem('ml-pkce');
+    if(!code||!verifier)return;
+    sessionStorage.removeItem('ml-pkce');url.searchParams.delete('code');history.replaceState(null,'',url);
+    try{session=await (await request('/auth/v1/token?grant_type=pkce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:verifier})},cfg.key)).json();buttonState();await load();}catch(e){open();message(e.message,true);}
+  }
+  buttonState();finishOAuth();
   status(endpoint && cfg.key ? 'Logga in för att läsa grannarnas bidrag.' : 'Supabase saknar konfiguration.');
 })();
