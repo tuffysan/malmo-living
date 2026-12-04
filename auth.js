@@ -204,7 +204,7 @@
   }
   const panel = document.createElement('section');
   panel.hidden = true;
-  panel.innerHTML = '<hr><h3>Medlemskap</h3><p id="ml-member-info"></p><form id="ml-invite-form"><label for="ml-invite-code">Inbjudningskod</label><input id="ml-invite-code" required autocomplete="off"><button class="ml-auth-primary">Lös in kod</button></form><button type="button" class="ml-auth-secondary" id="ml-check-member">Uppdatera medlemskap</button><section id="ml-admin" hidden><h3>Medlemsadministration</h3><button type="button" class="ml-auth-secondary" id="ml-admin-refresh">Visa medlemmar</button><div id="ml-admin-list"></div></section>';
+  panel.innerHTML = '<hr><h3>Medlemskap</h3><p id="ml-member-info"></p><form id="ml-invite-form"><label for="ml-invite-code">Inbjudningskod</label><input id="ml-invite-code" required autocomplete="off"><button class="ml-auth-primary">Lös in kod</button></form><button type="button" class="ml-auth-secondary" id="ml-check-member">Uppdatera medlemskap</button><section id="ml-admin" hidden><h3>Medlemsadministration</h3><p><a href="admin.html" style="color:#8e1929;font-weight:bold">Öppna administrationsportalen →</a></p><button type="button" class="ml-auth-secondary" id="ml-admin-refresh">Visa medlemmar</button><div id="ml-admin-list"></div></section>';
   $('ml-auth-message').before(panel);
   const rpc = async (name,args={}) => {
     const res = await authorized('/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)});
