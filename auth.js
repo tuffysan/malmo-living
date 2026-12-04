@@ -214,6 +214,7 @@
     panel.hidden = !session;
     $('ml-admin').hidden = true;
     $('ml-admin-list').replaceChildren();
+    $('ml-invites-list')?.replaceChildren();
     if (!session) return;
     $('ml-member-info').textContent = member ? 'Du är godkänd medlem.' : 'Du behöver godkänt medlemskap.';
     $('ml-invite-form').hidden = member;
@@ -238,6 +239,23 @@
       } list.append(item);
     }
   }
+  const invites=document.createElement('section');
+  invites.innerHTML='<hr><h3>Inbjudningar</h3><form id="ml-create-invite"><label for="ml-days">Giltighet (dagar)</label><input id="ml-days" type="number" min="1" max="90" value="7" required><label for="ml-uses">Antal användningar</label><input id="ml-uses" type="number" min="1" max="500" value="1" required><button class="ml-auth-primary">Skapa kod</button></form><button type="button" class="ml-auth-secondary" id="ml-invites-refresh">Visa inbjudningar</button><div id="ml-invites-list"></div>';
+  $('ml-admin').append(invites);
+  async function listInvites(){
+    const list=$('ml-invites-list');list.replaceChildren();
+    for(const row of await rpc('ml_list_invites')){
+      const item=document.createElement('div');item.style.cssText='padding:10px 0;overflow-wrap:anywhere;border-bottom:1px solid #d5b698';
+      const label=document.createElement('p');label.textContent=row.code+' — '+row.remaining+' kvar — '+new Date(row.expires_at).toLocaleString('sv-SE');item.append(label);
+      for(const action of ['Kopiera','Återkalla']){
+        const btn=document.createElement('button');btn.type='button';btn.className='ml-auth-secondary';btn.textContent=action;
+        btn.onclick=async()=>{try{if(action==='Kopiera'){await navigator.clipboard.writeText(row.code);message('Koden kopierad.');}else if(confirm('Återkalla koden?')){await rpc('ml_revoke_invite',{p_code:row.code});await listInvites();}}catch(e){message(e.message,true);}};item.append(btn);
+      }list.append(item);
+    }
+  }
+  $('ml-create-invite').addEventListener('submit',async e=>{e.preventDefault();const btn=e.currentTarget.querySelector('button');btn.disabled=true;try{const code=await rpc('ml_create_invite',{p_days:Number($('ml-days').value),p_uses:Number($('ml-uses').value)});message('Ny kod: '+code);await listInvites();}catch(e){message(e.message,true);}finally{btn.disabled=false;}});
+  $('ml-invites-refresh').addEventListener('click',()=>listInvites().catch(e=>message(e.message,true)));
+  $('ml-auth-logout').addEventListener('click',()=>$('ml-invites-list').replaceChildren());
   $('ml-admin-refresh').addEventListener('click',()=>listMembers().catch(e=>message(e.message,true)));
   $('ml-auth-logout').addEventListener('click',()=>{panel.hidden=true;$('ml-admin-list').replaceChildren();});
   buttonState();
