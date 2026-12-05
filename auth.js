@@ -197,7 +197,6 @@
       cache[row.kind].push(value);
     }
     refreshView();
-    status('Grannarnas bidrag är uppdaterade.');
   }
   async function signOut() {
     if (session) try { await authorized('/auth/v1/logout', {method:'POST'}); } catch {}
