@@ -177,7 +177,7 @@
       if(registering){
         const code=$('ml-register-code').value.trim();
         if(!/^[a-f0-9]{32}$/i.test(code)) throw Error('Ange en giltig inbjudningskod.');
-        sessionStorage.setItem('ml-pending-invite',code);
+        localStorage.setItem('ml-pending-invite',code);
         const response=await request('/auth/v1/signup?redirect_to='+encodeURIComponent(redirect),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,data:{full_name:$('ml-register-name').value.trim()}})},cfg.key);
         const data=await response.json();
         $('ml-auth-password').value='';
