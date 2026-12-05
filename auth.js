@@ -1,6 +1,13 @@
 /* Malmö Living – boendeinloggning. Laddas efter sidans befintliga skript. */
 (() => {
   'use strict';
+  document.title = 'Malmö Living – Julmys';
+  for (const old of document.querySelectorAll('link[rel="icon"],link[rel="shortcut icon"],link[rel="apple-touch-icon"]')) old.remove();
+  for (const rel of ['icon','apple-touch-icon']) {
+    const link = document.createElement('link');
+    link.rel = rel; link.href = 'icon.png'; link.type = 'image/png';
+    document.head.appendChild(link);
+  }
   const cfg = window.ML_CONFIG || {};
   const kinds = ['greet','tree','help','recipe','pyntgallery','ml-rim-book'];
   const cache = window.communityCache = Object.fromEntries(kinds.map(kind => [kind, []]));
