@@ -8,6 +8,52 @@
     link.rel = rel; link.href = 'icon.png'; link.type = 'image/png';
     document.head.appendChild(link);
   }
+
+  // Public Christmas giving card, independent of membership and payment processing.
+  (() => {
+    const scene=document.getElementById('scene');
+    if(!scene || document.getElementById('ml-julgava')) return;
+    const card=document.createElement('section');
+    card.id='ml-julgava'; card.setAttribute('aria-labelledby','ml-julgava-title');
+    card.innerHTML=`
+      <style>
+      #ml-julgava{margin:24px auto;padding:clamp(20px,4vw,36px);width:92%;max-width:1100px;border:2px solid #e8c98c;border-radius:24px;background:radial-gradient(ellipse at top,#ae3545,#781b2b 75%);color:#fff7e8;text-align:center;box-shadow:0 10px 28px #741b2926}
+      #ml-julgava h2{font:700 clamp(26px,4vw,38px) Georgia,serif;color:#ffe4a8;margin:8px 0}
+      #ml-julgava p{line-height:1.55;margin:10px auto;max-width:650px}
+      #ml-julgava .ml-gift-art{font-size:48px;letter-spacing:8px}
+      #ml-julgava .ml-gift-amounts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px 0}
+      #ml-julgava button,#ml-julgava a{font:inherit;font-weight:700;border-radius:12px;padding:12px 18px;display:inline-block}
+      #ml-julgava button{background:#fff7e8;color:#781b2b;border:2px solid transparent}
+      #ml-julgava button[aria-pressed=true]{background:#f2d69b;border-color:#fff}
+      #ml-julgava a{background:#f2d69b;color:#781b2b;text-decoration:none;margin:5px}
+      #ml-julgava a:focus-visible,#ml-julgava button:focus-visible{outline:3px solid white;outline-offset:3px}
+      #ml-julgava .ml-gift-number{font-size:24px;font-weight:700;letter-spacing:1px}
+      #ml-julgava small{display:block;line-height:1.5;margin:12px auto;max-width:650px}
+      </style>
+      <div class="ml-gift-art" aria-hidden="true">✦ 🎁 ❤️ 🎄 ✦</div>
+      <h2 id="ml-julgava-title">Julens goda gärning</h2>
+      <p><strong>Alla barn förtjänar en fin jul.</strong></p>
+      <p>Tillsammans kan vi på Malmö Living stötta Skåne Stadsmissions arbete för barnfamiljer som har det svårt.</p>
+      <p>Välj ett förslag på gåvobelopp:</p>
+      <div class="ml-gift-amounts" role="group" aria-label="Förslag på gåvobelopp">
+      <button type="button" aria-pressed="false" data-gift="50">50 kr</button><button type="button" aria-pressed="true" data-gift="100">100 kr</button><button type="button" aria-pressed="false" data-gift="250">250 kr</button><button type="button" aria-pressed="false" data-gift="500">500 kr</button></div>
+      <p>Öppna Swish och ange <strong id="ml-gift-value">100 kr</strong> eller valfritt belopp.</p>
+      <p class="ml-gift-number">900 32 52</p>
+      <button type="button" id="ml-gift-copy">Kopiera Swishnummer</button>
+      <p id="ml-gift-status" role="status"></p>
+      <a href="https://www.skanestadsmission.se/ge-julgava/" target="_blank" rel="noopener noreferrer">❤️ Ge en julgåva hos Skåne Stadsmission</a>
+      <a href="https://www.skanestadsmission.se/julklappsinsamling/" target="_blank" rel="noopener noreferrer">Lämna julklappar</a>
+      <small>Kontrollera att mottagaren i Swish är Skåne Stadsmission innan du godkänner. Gåvor går direkt till organisationen. Malmö Living tar inte emot pengar och registrerar inga betalningar. Ingen gåva är för liten.</small>`;
+    scene.insertAdjacentElement('afterend',card);
+    card.querySelectorAll('[data-gift]').forEach(btn=>btn.addEventListener('click',()=>{
+      card.querySelectorAll('[data-gift]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+      card.querySelector('#ml-gift-value').textContent=btn.dataset.gift+' kr';
+    }));
+    card.querySelector('#ml-gift-copy').addEventListener('click',async()=>{
+      const status=card.querySelector('#ml-gift-status');
+      try{await navigator.clipboard.writeText('9003252');status.textContent='Swishnumret är kopierat.';}catch{status.textContent='Ange 900 32 52 manuellt i Swish.';}
+    });
+  })();
   const cfg = window.ML_CONFIG || {};
   const kinds = ['greet','tree','help','recipe','pyntgallery','ml-rim-book'];
   const cache = window.communityCache = Object.fromEntries(kinds.map(kind => [kind, []]));
