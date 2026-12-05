@@ -50,13 +50,13 @@
     <dialog id="ml-auth-dialog" aria-labelledby="ml-auth-title">
       <div class="ml-auth-top"><button class="ml-auth-close" id="ml-auth-close" type="button" aria-label="Stäng">×</button><div style="font-size:38px" aria-hidden="true">🏠🎄</div><h2 id="ml-auth-title">Välkommen hem!</h2><p>Logga in som boende i Malmö Living för att se och dela grannarnas julhälsningar, julrim och bilder.</p></div>
       <div class="ml-auth-body">
-        <button type="button" class="ml-auth-primary" id="ml-facebook" style="background:#1877f2">Fortsätt med Facebook</button><form id="ml-auth-form">
+        <form id="ml-auth-form">
           <label for="ml-auth-email">E-postadress</label><input id="ml-auth-email" type="email" autocomplete="username" required>
           <label for="ml-auth-password">Lösenord</label><input id="ml-auth-password" type="password" autocomplete="current-password" required>
-          <button type="submit" class="ml-auth-primary" id="ml-auth-submit">Logga in</button>
+          <section id="ml-register-fields" hidden><label for="ml-register-name">För- och efternamn</label><input id="ml-register-name" autocomplete="name" maxlength="100"><label for="ml-register-code">Inbjudningskod</label><input id="ml-register-code" autocomplete="off"><label><input id="ml-register-terms" type="checkbox" style="width:auto"> Jag godkänner <a href="terms.html" target="_blank" rel="noopener">villkoren</a> och har läst <a href="privacy.html" target="_blank" rel="noopener">integritetspolicyn</a>.</label></section><button type="submit" class="ml-auth-primary" id="ml-auth-submit">Logga in</button>
         </form>
         <p id="ml-auth-message" role="status" aria-live="polite"></p>
-        <div class="ml-auth-actions"><button type="button" class="ml-auth-secondary" id="ml-auth-forgot">Glömt lösenord?</button><button type="button" class="ml-auth-secondary" id="ml-auth-logout" hidden>Logga ut</button></div>
+        <div class="ml-auth-actions"><button type="button" class="ml-auth-secondary" id="ml-register-toggle">Skapa konto</button><button type="button" class="ml-auth-secondary" id="ml-auth-forgot">Glömt lösenord?</button><button type="button" class="ml-auth-secondary" id="ml-auth-logout" hidden>Logga ut</button></div>
         <p style="font-size:12px;text-align:center;color:#655b50;margin:17px 0 0">Endast för godkända boende. Kontakta ansvarig om du saknar medlemskap.<br><a href="privacy.html">Integritetspolicy</a> · <a href="terms.html">Villkor</a> · <a href="data-deletion.html">Dataradering</a></p>
       </div>
     </dialog>`;
@@ -68,11 +68,26 @@
   $('ml-auth-open').addEventListener('click', open);
   $('ml-auth-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  let registering=false, recovering=false;
+  function mode(value) {
+    registering=value; recovering=false;
+    $('ml-register-fields').hidden=!value;
+    $('ml-register-name').required=value;
+    $('ml-register-code').required=value;
+    $('ml-register-terms').required=value;
+    $('ml-auth-password').minLength=value?8:0;
+    $('ml-auth-password').autocomplete=value?'new-password':'current-password';
+    $('ml-auth-submit').textContent=value?'Skapa mitt konto':'Logga in';
+    $('ml-register-toggle').textContent=value?'Har du redan konto? Logga in':'Skapa konto';
+    $('ml-auth-forgot').hidden=value||!!session;
+    if(value) $('ml-register-code').value=sessionStorage.getItem('ml-pending-invite')||'';
+  }
+  $('ml-register-toggle').onclick=()=>{mode(!registering);message('');};
   const buttonState = () => {
     $('ml-auth-open').textContent = session ? '🎄 Mitt boendekonto' : '🎄 Logga in';
     $('ml-auth-form').hidden = !!session;
-    $('ml-facebook').hidden = !!session;
-    $('ml-auth-forgot').hidden = !!session;
+    $('ml-register-toggle').hidden = !!session || recovering;
+    $('ml-auth-forgot').hidden = !!session || registering;
     $('ml-auth-logout').hidden = !session;
   };
   async function request(path, options = {}, token) {
@@ -108,6 +123,9 @@
     for (const kind of kinds) cache[kind] = [];
     refreshView();
     member = (await (await authorized('/rest/v1/rpc/ml_is_member',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json()) === true;
+    if(!member && sessionStorage.getItem('ml-pending-invite')){
+      try { if(await rpc('ml_redeem',{p_code:sessionStorage.getItem('ml-pending-invite')})===true){sessionStorage.removeItem('ml-pending-invite');member=(await rpc('ml_is_member'))===true;} } catch {}
+    }
     if (!member) { await updatePanel(); status('Ditt konto väntar på medlemskap.'); message('Du är inloggad men behöver godkänt medlemskap. Kontakta administratören.'); open(); return; }
     const rows = await (await authorized('/rest/v1/posts?select=kind,payload&order=created_at.desc&limit=200')).json();
     for (const kind of kinds) cache[kind] = [];
@@ -131,6 +149,7 @@
   async function signOut() {
     if (session) try { await authorized('/auth/v1/logout', {method:'POST'}); } catch {}
     session = null;
+    mode(false);
     saveSession();
     member = false;
     for (const kind of kinds) cache[kind] = [];
@@ -144,6 +163,22 @@
     try {
       const email = $('ml-auth-email').value.trim();
       const password = $('ml-auth-password').value;
+      if(recovering){
+        await authorized('/auth/v1/user',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
+        $('ml-auth-password').value=''; mode(false); buttonState(); await load(); message('Lösenordet är uppdaterat.'); return;
+      }
+      if(registering){
+        const code=$('ml-register-code').value.trim();
+        if(!/^[a-f0-9]{32}$/i.test(code)) throw Error('Ange en giltig inbjudningskod.');
+        sessionStorage.setItem('ml-pending-invite',code);
+        const response=await request('/auth/v1/signup?redirect_to='+encodeURIComponent(redirect),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,data:{full_name:$('ml-register-name').value.trim()}})},cfg.key);
+        const data=await response.json();
+        $('ml-auth-password').value='';
+        mode(false);
+        if(data.access_token){session=data;saveSession();buttonState();await load();if(member)dialog.close();}
+        else message('Kontrollera din e-post och bekräfta adressen. Logga sedan in med ditt lösenord och använd inbjudningskoden.');
+        return;
+      }
       const result = await request('/auth/v1/token?grant_type=password', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})},cfg.key);
       const data = await result.json();
       if (!data.access_token || !data.user?.id) throw Error('Inloggningen kunde inte slutföras.');
@@ -161,7 +196,7 @@
     const email = $('ml-auth-email').value.trim();
     if (!email) { message('Ange din e-postadress först.',true); $('ml-auth-email').focus(); return; }
     try {
-      await request('/auth/v1/recover', { method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})},cfg.key);
+      await request('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect), { method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})},cfg.key);
       message('Om adressen är registrerad skickas ett återställningsmejl.');
     } catch (error) { message(error.message,true); }
   });
@@ -194,18 +229,17 @@
   };
   window.communitySync = () => load().catch(error => status('Kunde inte uppdatera: ' + error.message));
   window.addEventListener('pageshow', () => { if (session) window.communitySync(); });
-  $('ml-facebook').addEventListener('click', () => { if (!endpoint || !cfg.key) { message('Supabase saknar konfiguration.',true); return; } location.assign(endpoint + '/auth/v1/authorize?provider=facebook&redirect_to=' + encodeURIComponent(redirect)); });
-  async function completeFacebook() {
+  async function completeAuthCallback() {
     const p = new URLSearchParams(location.hash.slice(1));
     if (!p.has('access_token') && !p.has('error')) return;
     history.replaceState(null,'',location.pathname + location.search);
-    if (p.has('error')) { open(); message(p.get('error_description') || 'Facebook-inloggningen misslyckades.',true); return; }
+    if (p.has('error')) { open(); message(p.get('error_description') || 'Inloggningen misslyckades.',true); return; }
     try {
       const token = p.get('access_token');
       const user = await (await request('/auth/v1/user',{},token)).json();
       if (!user.id) throw Error('Ogiltig session.');
       session = {access_token:token,refresh_token:p.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(p.get('expires_in')||3600),user};
-      saveSession(); buttonState(); await load();
+      saveSession(); buttonState(); if(p.get("type")==="recovery"){recovering=true;registering=false;open();$("ml-auth-form").hidden=false;$("ml-auth-email").value=user.email||"";$("ml-auth-password").minLength=8;$("ml-auth-password").autocomplete="new-password";$("ml-auth-submit").textContent="Spara nytt lösenord";$("ml-register-toggle").hidden=true;message("Välj ett nytt lösenord.");return;} await load();
     } catch (e) { await signOut(); open(); message(e.message,true); }
   }
   const panel = document.createElement('section');
@@ -270,9 +304,9 @@
   buttonState();
   async function restore() {
     const p = new URLSearchParams(location.hash.slice(1));
-    if (p.has('access_token') || p.has('error')) { await completeFacebook(); return; }
+    if (p.has('access_token') || p.has('error')) { await completeAuthCallback(); return; }
     try { session = JSON.parse(sessionStorage.getItem(sessionKey) || 'null'); if (!session) return; buttonState(); await load(); } catch { await signOut(); }
   }
-  restore().then(()=>{if(sessionStorage.getItem('ml-pending-invite')&&!member){open();if(!session)message('Logga in för att använda din inbjudan.');}});
+  restore().then(()=>{if(sessionStorage.getItem('ml-pending-invite')&&!member){open();if(!session){mode(true);message('Skapa konto eller logga in för att använda din inbjudan.');}}});
   status(endpoint && cfg.key ? 'Logga in för att läsa grannarnas bidrag.' : 'Supabase saknar konfiguration.');
 })();
