@@ -1,7 +1,7 @@
 /* Malmö Living – boendeinloggning. Laddas efter sidans befintliga skript. */
 (() => {
   'use strict';
-  document.title = 'Malmö Living – Julmys';
+  document.title = 'Malmö Living';
   for (const old of document.querySelectorAll('link[rel="icon"],link[rel="shortcut icon"],link[rel="apple-touch-icon"]')) old.remove();
   for (const rel of ['icon','apple-touch-icon']) {
     const link = document.createElement('link');
@@ -18,7 +18,7 @@
   const inviteParams = new URLSearchParams(location.hash.slice(1));
   if (inviteParams.has('invite')) {
     const code=inviteParams.get('invite');
-    if (/^[a-f0-9]{32}$/i.test(code)) sessionStorage.setItem('ml-pending-invite',code);
+    if (/^[a-f0-9]{32}$/i.test(code)) localStorage.setItem('ml-pending-invite',code);
     history.replaceState(null,'',location.pathname+location.search);
   }
   const redirect = 'https://tuffysan.github.io/malmo-living/';
@@ -87,7 +87,7 @@
     $('ml-auth-submit').textContent=value?'Skapa mitt konto':'Logga in';
     $('ml-register-toggle').textContent=value?'Har du redan konto? Logga in':'Skapa konto';
     $('ml-auth-forgot').hidden=value||!!session;
-    if(value) $('ml-register-code').value=sessionStorage.getItem('ml-pending-invite')||'';
+    if(value) $('ml-register-code').value=localStorage.getItem('ml-pending-invite')||'';
   }
   $('ml-register-toggle').onclick=()=>{mode(!registering);message('');};
   const buttonState = () => {
@@ -99,7 +99,7 @@
   };
   async function request(path, options = {}, token) {
     if (!endpoint || !cfg.key) throw Error('Supabase är inte konfigurerat.');
-    const response = await fetch(endpoint + path, { ...options, headers: { apikey:cfg.key, Authorization:'Bearer ' + (token || session?.access_token || cfg.key), ...options.headers } });
+    const response = await fetch(endpoint + path, { ...options, headers: { apikey:cfg.key, ...((token || session?.access_token || '').startsWith('sb_publishable_') || !(token || session?.access_token) ? {} : {Authorization:'Bearer ' + (token || session?.access_token)}), ...options.headers } });
     if (!response.ok) {
       let detail = '';
       try { const json = await response.json(); detail = json.msg || json.message || json.error_description || json.error || ''; } catch {}
@@ -130,8 +130,8 @@
     for (const kind of kinds) cache[kind] = [];
     refreshView();
     member = (await (await authorized('/rest/v1/rpc/ml_is_member',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json()) === true;
-    if(!member && sessionStorage.getItem('ml-pending-invite')){
-      try { if(await rpc('ml_redeem',{p_code:sessionStorage.getItem('ml-pending-invite')})===true){sessionStorage.removeItem('ml-pending-invite');member=(await rpc('ml_is_member'))===true;} } catch {}
+    if(!member && localStorage.getItem('ml-pending-invite')){
+      try { if(await rpc('ml_redeem',{p_code:localStorage.getItem('ml-pending-invite')})===true){localStorage.removeItem('ml-pending-invite');member=(await rpc('ml_is_member'))===true;} } catch {}
     }
     if (!member) { await updatePanel(); status('Ditt konto väntar på medlemskap.'); message('Du är inloggad men behöver godkänt medlemskap. Kontakta administratören.'); open(); return; }
     const rows = await (await authorized('/rest/v1/posts?select=kind,payload&order=created_at.desc&limit=200')).json();
@@ -265,14 +265,14 @@
     if (!session) return;
     $('ml-member-info').textContent = member ? 'Du är godkänd medlem.' : 'Du behöver godkänt medlemskap.';
     $('ml-invite-form').hidden = member;
-    if (!member) $('ml-invite-code').value = sessionStorage.getItem('ml-pending-invite') || $('ml-invite-code').value;
+    if (!member) $('ml-invite-code').value = localStorage.getItem('ml-pending-invite') || $('ml-invite-code').value;
     try { $('ml-admin').hidden = (await rpc('ml_is_admin')) !== true; } catch { $('ml-admin').hidden = true; }
   }
   $('ml-auth-open').addEventListener('click',()=>updatePanel());
   $('ml-check-member').addEventListener('click',async()=>{try{await load();await updatePanel();}catch(e){message(e.message,true);}});
   $('ml-invite-form').addEventListener('submit',async e=>{
     e.preventDefault(); const btn=e.currentTarget.querySelector('button'); btn.disabled=true;
-    try { if(await rpc('ml_redeem',{p_code:$('ml-invite-code').value.trim()})!==true) throw Error('Koden kunde inte lösas in.'); $('ml-invite-code').value=''; sessionStorage.removeItem('ml-pending-invite'); await load(); await updatePanel(); message(member?'Medlemskapet är aktivt.':'Koden har lösts in.'); } catch(e){message(e.message,true);} finally{btn.disabled=false;}
+    try { if(await rpc('ml_redeem',{p_code:$('ml-invite-code').value.trim()})!==true) throw Error('Koden kunde inte lösas in.'); $('ml-invite-code').value=''; localStorage.removeItem('ml-pending-invite'); await load(); await updatePanel(); message(member?'Medlemskapet är aktivt.':'Koden har lösts in.'); } catch(e){message(e.message,true);} finally{btn.disabled=false;}
   });
   async function listMembers(){
     const list=$('ml-admin-list'); list.replaceChildren();
@@ -314,6 +314,6 @@
     if (p.has('access_token') || p.has('error')) { await completeAuthCallback(); return; }
     try { session = JSON.parse(sessionStorage.getItem(sessionKey) || 'null'); if (!session) return; buttonState(); await load(); } catch { await signOut(); }
   }
-  restore().then(()=>{if(sessionStorage.getItem('ml-pending-invite')&&!member){open();if(!session){mode(true);message('Skapa konto eller logga in för att använda din inbjudan.');}}});
+  restore().then(()=>{if(localStorage.getItem('ml-pending-invite')&&!member){open();if(!session){mode(true);message('Skapa konto eller logga in för att använda din inbjudan.');}}});
   status(endpoint && cfg.key ? 'Logga in för att läsa grannarnas bidrag.' : 'Supabase saknar konfiguration.');
 })();
