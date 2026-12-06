@@ -360,7 +360,7 @@
     try { session = JSON.parse(sessionStorage.getItem(sessionKey) || 'null'); if (!session) return; buttonState(); await load(); } catch { await signOut(); }
   }
   restore().then(()=>{if(localStorage.getItem('ml-pending-invite')&&!member){open();if(!session){mode(true);message('Skapa konto eller logga in för att använda din inbjudan.');}}});
-  status(endpoint && cfg.key ? 'Logga in för att läsa grannarnas bidrag.' : 'Supabase saknar konfiguration.');
+  status('');
 })();
 
 // Aggregate page-view counter; no visitor identity is stored.
