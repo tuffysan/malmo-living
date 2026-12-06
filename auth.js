@@ -124,10 +124,13 @@
     entry.textContent = 'Logga in';
     entry.style.cssText = 'background:#a21930;color:white;border:0;border-radius:20px;padding:10px 16px;display:inline-block!important;visibility:visible!important';
     entry.addEventListener('click', () => $('ml-auth-open').click());
+    nav.style.setProperty('flex-wrap','wrap','important');
     nav.append(entry);
   }
   const loginButton = ui.querySelector('#ml-auth-open');
   document.body.append(loginButton);
+  loginButton.style.setProperty('right','12px','important');
+  loginButton.style.setProperty('bottom','12px','important');
   loginButton.style.setProperty('position','fixed','important');
   loginButton.style.setProperty('display','flex','important');
   loginButton.style.setProperty('z-index','2147483647','important');
