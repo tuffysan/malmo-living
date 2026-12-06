@@ -34,7 +34,7 @@
       <h2 id="ml-julgava-title">Julens goda gärning</h2>
       <p><strong>Alla barn förtjänar en fin jul.</strong></p>
       <p>Tillsammans kan vi på Malmö Living stötta Skåne Stadsmissions arbete för barnfamiljer som har det svårt.</p>
-      <p>Välj ett förslag på gåvobelopp:</p>
+      <p>Totalt skänkt (verifierat)</p><p id="ml-donation-total" class="ml-gift-number" role="status">Laddar…</p><p id="ml-donation-date"></p><p>Välj ett förslag på gåvobelopp:</p>
       <div class="ml-gift-amounts" role="group" aria-label="Förslag på gåvobelopp">
       <button type="button" aria-pressed="false" data-gift="50">50 kr</button><button type="button" aria-pressed="true" data-gift="100">100 kr</button><button type="button" aria-pressed="false" data-gift="250">250 kr</button><button type="button" aria-pressed="false" data-gift="500">500 kr</button></div>
       <p>Öppna Swish och ange <strong id="ml-gift-value">100 kr</strong> eller valfritt belopp.</p>
@@ -45,6 +45,7 @@
       <a href="https://www.skanestadsmission.se/julklappsinsamling/" target="_blank" rel="noopener noreferrer">Lämna julklappar</a>
       <small>Kontrollera att mottagaren i Swish är Skåne Stadsmission innan du godkänner. Gåvor går direkt till organisationen. Malmö Living tar inte emot pengar och registrerar inga betalningar. Ingen gåva är för liten.</small>`;
     scene.insertAdjacentElement('afterend',card);
+    (async()=>{const total=card.querySelector('#ml-donation-total');try{const c=window.ML_CONFIG;const res=await fetch(c.url+'/rest/v1/ml_donation_total?id=eq.1&select=amount_sek,updated_at',{headers:{apikey:c.key},cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const [row]=await res.json();total.textContent=row?.amount_sek==null?'Ännu ej verifierat':new Intl.NumberFormat('sv-SE',{style:'currency',currency:'SEK'}).format(row.amount_sek);if(row?.updated_at)card.querySelector('#ml-donation-date').textContent='Uppdaterat '+new Date(row.updated_at).toLocaleDateString('sv-SE');}catch{total.textContent='Beloppet kunde inte hämtas';}})();
     card.querySelectorAll('[data-gift]').forEach(btn=>btn.addEventListener('click',()=>{
       card.querySelectorAll('[data-gift]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
       card.querySelector('#ml-gift-value').textContent=btn.dataset.gift+' kr';
