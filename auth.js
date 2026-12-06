@@ -364,4 +364,4 @@
 })();
 
 // Aggregate page-view counter; no visitor identity is stored.
-(()=>{const c=window.ML_CONFIG;if(!c?.url||!c?.key)return;fetch(c.url.replace(/\/$/,'')+'/rest/v1/ml_visit_events',{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({id:crypto.randomUUID()})}).catch(()=>{});})();
+(()=>{const c=window.ML_CONFIG;if(!c?.url||!c?.key)return;fetch(c.url.replace(/\/$/,'')+'/rest/v1/ml_visit_events',{method:'POST',headers:{apikey:c.key,...(c.key.startsWith('sb_publishable_')?{}:{Authorization:'Bearer '+c.key}),'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({id:crypto.randomUUID()})}).catch(()=>{});})();
