@@ -114,6 +114,17 @@
       </div>
     </dialog>`;
   document.body.append(ui);
+  // Keep a second, in-flow login entry in the navigation.
+  const nav = document.querySelector('header nav') || document.querySelector('header');
+  if (nav) {
+    const entry = document.createElement('button');
+    entry.type = 'button';
+    entry.id = 'ml-auth-nav';
+    entry.textContent = 'Logga in / Skapa konto';
+    entry.style.cssText = 'background:#a21930;color:white;border:0;border-radius:20px;padding:10px 16px;display:inline-block!important;visibility:visible!important';
+    entry.addEventListener('click', () => $('ml-auth-open').click());
+    nav.append(entry);
+  }
   const loginButton = ui.querySelector('#ml-auth-open');
   document.body.append(loginButton);
   loginButton.style.setProperty('position','fixed','important');
@@ -152,6 +163,7 @@
   $('ml-register-toggle').onclick=()=>{mode(!registering);message('');};
   const buttonState = () => {
     $('ml-auth-open').textContent = session ? '🎄 Mitt boendekonto' : '🎄 Logga in';
+    if ($('ml-auth-nav')) $('ml-auth-nav').textContent = session ? 'Mitt boendekonto' : 'Logga in / Skapa konto';
     $('ml-auth-form').hidden = !!session;
     $('ml-register-toggle').hidden = !!session || recovering;
     $('ml-auth-forgot').hidden = !!session || registering;
