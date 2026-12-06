@@ -10,7 +10,7 @@
   }
 
   // Public Christmas giving card, independent of membership and payment processing.
-  (() => {
+  try { (() => {
     const scene=document.getElementById('scene');
     if(!scene || document.getElementById('ml-julgava')) return;
     const card=document.createElement('section');
@@ -53,7 +53,7 @@
       const status=card.querySelector('#ml-gift-status');
       try{await navigator.clipboard.writeText('9003252');status.textContent='Swishnumret är kopierat.';}catch{status.textContent='Ange 900 32 52 manuellt i Swish.';}
     });
-  })();
+  })(); } catch (error) { console.warn('Julgåvokortet kunde inte laddas', error); }
   const cfg = window.ML_CONFIG || {};
   const kinds = ['greet','tree','help','recipe','pyntgallery','ml-rim-book'];
   const cache = window.communityCache = Object.fromEntries(kinds.map(kind => [kind, []]));
@@ -76,7 +76,7 @@
   ui.id = 'ml-auth-root';
   ui.innerHTML = `
     <style>
-      #ml-auth-open{position:fixed;right:20px;bottom:20px;z-index:90;display:flex;align-items:center;gap:9px;padding:13px 20px;border-radius:999px;border:2px solid #e6bf77;background:linear-gradient(135deg,#a21930,#751426);color:white;box-shadow:0 10px 28px #52161b55;font-weight:700;font-size:15px;cursor:pointer}
+      #ml-auth-open{position:fixed;right:20px;bottom:20px;z-index:2147483647;display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:9px;padding:13px 20px;border-radius:999px;border:2px solid #e6bf77;background:linear-gradient(135deg,#a21930,#751426);color:white;box-shadow:0 10px 28px #52161b55;font-weight:700;font-size:15px;cursor:pointer}
       #ml-auth-open:hover{filter:brightness(1.13);transform:translateY(-2px)}
       #ml-auth-open:focus-visible,#ml-auth-dialog button:focus-visible,#ml-auth-dialog input:focus-visible{outline:3px solid #d5a74d;outline-offset:3px}
       #ml-auth-dialog{width:min(92vw,460px);max-height:90dvh;padding:0;border:2px solid #e9c78e;border-radius:26px;background:#fffbf2;color:#25382e;box-shadow:0 22px 80px #17282188}
@@ -114,6 +114,10 @@
       </div>
     </dialog>`;
   document.body.append(ui);
+  const loginButton = $('ml-auth-open');
+  loginButton.hidden = false;
+  loginButton.style.setProperty('display','flex','important');
+  loginButton.style.setProperty('visibility','visible','important');
   const dialog = $('ml-auth-dialog');
   const message = (text, error = false) => { $('ml-auth-message').textContent = text; $('ml-auth-message').dataset.error = String(error); };
   const status = text => { $('ml-auth-status').textContent = /kunde inte|väntar på medlemskap/i.test(text) ? text : ''; };
