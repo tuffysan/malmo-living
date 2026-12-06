@@ -114,6 +114,11 @@
       </div>
     </dialog>`;
   document.body.append(ui);
+  const loginButton = ui.querySelector('#ml-auth-open');
+  document.body.append(loginButton);
+  loginButton.style.setProperty('position','fixed','important');
+  loginButton.style.setProperty('display','flex','important');
+  loginButton.style.setProperty('z-index','2147483647','important');
   const loginButton = $('ml-auth-open');
   loginButton.style.setProperty('display','flex','important');
   loginButton.style.setProperty('visibility','visible','important');
