@@ -387,5 +387,12 @@
   status('');
 })();
 
-// Aggregate page-view counter; no visitor identity is stored.
-(()=>{const c=window.ML_CONFIG;if(!c?.url||!c?.key)return;fetch(c.url.replace(/\/$/,'')+'/rest/v1/ml_visit_events',{method:'POST',headers:{apikey:c.key,...(c.key.startsWith('sb_publishable_')?{}:{Authorization:'Bearer '+c.key}),'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({id:crypto.randomUUID()})}).catch(()=>{});})();
+// Anonymous page and feature views; no visitor identity is stored.
+(()=>{
+ const c=window.ML_CONFIG;if(!c?.url||!c?.key)return;
+ const names={calendar:'Julkalender',events:'Aktiviteter',greet:'Julhälsningar',photo:'Julpynt',recipe:'Julrecept',recycle:'Återvinning',safe:'Trygg jul',tips:'Information',tree:'Julgran',quiz:'Julquiz',help:'Grannhjälp',santa:'Tomtens hörna',rim:'Rimstugan'};
+ function record(feature){try{fetch(c.url.replace(/\/$/,'')+'/rest/v1/ml_visit_events',{method:'POST',headers:{apikey:c.key,...(c.key.startsWith('sb_publishable_')?{}:{Authorization:'Bearer '+c.key}),'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({id:crypto.randomUUID(),page_name:'Startsidan',feature_name:feature})}).then(r=>{if(!r.ok)console.warn('Besöksregistrering:',r.status)}).catch(()=>{});}catch{}}
+ record('Hem');
+ const original=window.show;
+ if(typeof original==='function')window.show=function(k,...args){const result=original.apply(this,[k,...args]);if(Object.prototype.hasOwnProperty.call(names,k))record(names[k]);return result;};
+})();
