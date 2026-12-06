@@ -31,10 +31,10 @@
       #ml-julgava small{display:block;line-height:1.5;margin:12px auto;max-width:650px}
       </style>
       <div class="ml-gift-art" aria-hidden="true">✦ 🎁 ❤️ 🎄 ✦</div>
-      <h2 id="ml-julgava-title">Julens goda gärning</h2>
-      <p><strong>Alla barn förtjänar en fin jul.</strong></p>
-      <p>Tillsammans kan vi på Malmö Living stötta Skåne Stadsmissions arbete för barnfamiljer som har det svårt.</p>
-      <div style="background:#fff7e8;color:#781b2b;border-radius:16px;padding:18px;margin:18px auto;max-width:550px"><strong>Totalt skänkt till Skåne Stadsmission</strong><p id="ml-donation-total" style="font-size:clamp(32px,7vw,48px);font-weight:800" role="status">Laddar…</p><p id="ml-donation-date"></p></div><p>Välj ett förslag på gåvobelopp:</p>
+      <h2 id="ml-julgava-title">🎄 Tillsammans sprider vi julglädje</h2>
+      <p>Julen handlar om värme, omtanke och gemenskap. Tillsammans på Malmö Living kan vi sprida lite extra julmagi till barnfamiljer genom Skåne Stadsmission.</p>
+      <p>För den som vill bidra är varje gåva, liten som stor, varmt välkommen. ❤️</p>
+      <div style="background:#fff7e8;color:#781b2b;border-radius:16px;padding:18px;margin:18px auto;max-width:550px"><strong>Vår gemensamma julinsamling</strong><p id="ml-donation-total" style="font-size:clamp(32px,7vw,48px);font-weight:800" role="status">Laddar…</p><p id="ml-donation-date"></p></div><p>Välj ett förslag på gåvobelopp:</p>
       <div class="ml-gift-amounts" role="group" aria-label="Förslag på gåvobelopp">
       <button type="button" aria-pressed="false" data-gift="50">50 kr</button><button type="button" aria-pressed="true" data-gift="100">100 kr</button><button type="button" aria-pressed="false" data-gift="250">250 kr</button><button type="button" aria-pressed="false" data-gift="500">500 kr</button></div>
       <p>Öppna Swish och ange <strong id="ml-gift-value">100 kr</strong> eller valfritt belopp.</p>
