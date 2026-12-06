@@ -130,15 +130,9 @@
   loginButton.style.setProperty('position','fixed','important');
   loginButton.style.setProperty('display','flex','important');
   loginButton.style.setProperty('z-index','2147483647','important');
-  const loginButton = $('ml-auth-open');
-  loginButton.style.setProperty('display','flex','important');
+  loginButton.hidden = false;
   loginButton.style.setProperty('visibility','visible','important');
   loginButton.style.setProperty('opacity','1','important');
-  loginButton.style.setProperty('z-index','2147483647','important');
-  const loginButton = $('ml-auth-open');
-  loginButton.hidden = false;
-  loginButton.style.setProperty('display','flex','important');
-  loginButton.style.setProperty('visibility','visible','important');
   const dialog = $('ml-auth-dialog');
   const message = (text, error = false) => { $('ml-auth-message').textContent = text; $('ml-auth-message').dataset.error = String(error); };
   const status = text => { $('ml-auth-status').textContent = /kunde inte|väntar på medlemskap/i.test(text) ? text : ''; };
