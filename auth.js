@@ -34,16 +34,16 @@
       <h2 id="ml-julgava-title">🎄 Tillsammans sprider vi julglädje</h2>
       <p>Julen handlar om värme, omtanke och gemenskap. Tillsammans på Malmö Living kan vi sprida lite extra julmagi till barnfamiljer genom Skåne Stadsmission.</p>
       <p>För den som vill bidra är varje gåva, liten som stor, varmt välkommen. ❤️</p>
-      <div style="background:#fff7e8;color:#781b2b;border-radius:16px;padding:18px;margin:18px auto;max-width:550px"><strong>Vår gemensamma julinsamling</strong><p id="ml-donation-total" style="font-size:clamp(32px,7vw,48px);font-weight:800" role="status">Laddar…</p><p id="ml-donation-date"></p></div><p>Välj ett förslag på gåvobelopp:</p>
+      <div style="background:#fff7e8;color:#781b2b;border-radius:16px;padding:18px;margin:18px auto;max-width:550px"><strong>Vår gemensamma julinsamling</strong><p id="ml-donation-total" style="font-size:clamp(32px,7vw,48px);font-weight:800" role="status">Laddar…</p><p id="ml-donation-date"></p></div><p>Om du vill bidra finns några förslag här:</p>
       <div class="ml-gift-amounts" role="group" aria-label="Förslag på gåvobelopp">
       <button type="button" aria-pressed="false" data-gift="50">50 kr</button><button type="button" aria-pressed="true" data-gift="100">100 kr</button><button type="button" aria-pressed="false" data-gift="250">250 kr</button><button type="button" aria-pressed="false" data-gift="500">500 kr</button></div>
-      <p>Öppna Swish och ange <strong id="ml-gift-value">100 kr</strong> eller valfritt belopp.</p>
+      <p>Du som vill ge via Swish kan välja <strong id="ml-gift-value">100 kr</strong> eller ett helt eget belopp.</p>
       <p class="ml-gift-number">900 32 52</p>
       <button type="button" id="ml-gift-copy">Kopiera Swishnummer</button>
       <p id="ml-gift-status" role="status"></p>
       <a href="https://www.skanestadsmission.se/ge-julgava/" target="_blank" rel="noopener noreferrer">❤️ Ge en julgåva hos Skåne Stadsmission</a>
       <a href="https://www.skanestadsmission.se/julklappsinsamling/" target="_blank" rel="noopener noreferrer">Lämna julklappar</a>
-      <small>Kontrollera att mottagaren i Swish är Skåne Stadsmission innan du godkänner. Gåvor går direkt till organisationen. Malmö Living tar inte emot pengar och registrerar inga betalningar. Ingen gåva är för liten.</small>`;
+      <small>Kontrollera att mottagaren i Swish är Skåne Stadsmission innan du godkänner. Gåvor går direkt till organisationen. Malmö Living tar inte emot pengar och registrerar inga betalningar. Tack för att du är en del av vår gemenskap. God jul!</small>`;
     scene.insertAdjacentElement('afterend',card);
     (async()=>{const total=card.querySelector('#ml-donation-total');try{const c=window.ML_CONFIG;const res=await fetch(c.url+'/rest/v1/ml_donation_total?id=eq.1&select=amount_sek,updated_at',{headers:{apikey:c.key},cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const [row]=await res.json();total.textContent=row?.amount_sek==null?'0 kr i verifierade gåvor':new Intl.NumberFormat('sv-SE',{style:'currency',currency:'SEK'}).format(row.amount_sek);if(row?.updated_at)card.querySelector('#ml-donation-date').textContent='Uppdaterat '+new Date(row.updated_at).toLocaleDateString('sv-SE');}catch{total.textContent='Beloppet kunde inte hämtas';}})();
     card.querySelectorAll('[data-gift]').forEach(btn=>btn.addEventListener('click',()=>{
