@@ -362,3 +362,6 @@
   restore().then(()=>{if(localStorage.getItem('ml-pending-invite')&&!member){open();if(!session){mode(true);message('Skapa konto eller logga in för att använda din inbjudan.');}}});
   status(endpoint && cfg.key ? 'Logga in för att läsa grannarnas bidrag.' : 'Supabase saknar konfiguration.');
 })();
+
+// Aggregate page-view counter; no visitor identity is stored.
+(()=>{const c=window.ML_CONFIG;if(!c?.url||!c?.key)return;fetch(c.url.replace(/\/$/,'')+'/rest/v1/ml_visit_events',{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({id:crypto.randomUUID()})}).catch(()=>{});})();
