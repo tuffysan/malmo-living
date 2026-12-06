@@ -44,7 +44,7 @@
       <h2 id="ml-julgava-title">🎄 Tillsammans sprider vi julglädje</h2>
       <p>Julen handlar om värme, omtanke och gemenskap. Tillsammans på Malmö Living kan vi sprida lite extra julmagi till barnfamiljer genom Skåne Stadsmission.</p>
       <p>För den som vill bidra är varje gåva, liten som stor, varmt välkommen. ❤️</p>
-      <p>Om du vill bidra finns några förslag här:</p>
+      <p id="ml-donation-total">Om du vill bidra finns några förslag här:</p>
       <div class="ml-gift-amounts" role="group" aria-label="Förslag på gåvobelopp">
       <button type="button" aria-pressed="false" data-gift="50">50 kr</button><button type="button" aria-pressed="true" data-gift="100">100 kr</button><button type="button" aria-pressed="false" data-gift="250">250 kr</button><button type="button" aria-pressed="false" data-gift="500">500 kr</button></div>
       <p>Du som vill ge via Swish kan välja <strong id="ml-gift-value">100 kr</strong> eller ett helt eget belopp.</p>
