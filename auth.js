@@ -116,7 +116,7 @@
   document.body.append(ui);
   const dialog = $('ml-auth-dialog');
   const message = (text, error = false) => { $('ml-auth-message').textContent = text; $('ml-auth-message').dataset.error = String(error); };
-  const status = text => { $('ml-auth-status').textContent = text; };
+  const status = text => { $('ml-auth-status').textContent = /kunde inte|väntar på medlemskap/i.test(text) ? text : ''; };
   const open = () => { if (!dialog.open) dialog.showModal(); };
   $('ml-auth-open').addEventListener('click', open);
   $('ml-auth-close').addEventListener('click', () => dialog.close());
