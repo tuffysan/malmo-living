@@ -22,6 +22,9 @@ jobs:
       - run: |
           mkdir site
           cp index.html admin.html auth.js config.js community.js manifest.webmanifest sw.js icon.png privacy.html terms.html data-deletion.html site/
+          sed -i "s|src=\"./auth.js\"|src=\"./auth.js?v=${GITHUB_SHA}\"|g" site/index.html
+          grep -q "auth.js?v=${GITHUB_SHA}" site/index.html
+          grep -q 'ml-donation-total' site/auth.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
