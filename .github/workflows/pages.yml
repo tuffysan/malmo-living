@@ -21,7 +21,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: |
           mkdir site
-          cp index.html config.js community.js manifest.webmanifest sw.js icon.png site/
+          cp index.html admin.html auth.js config.js community.js manifest.webmanifest sw.js icon.png privacy.html terms.html data-deletion.html site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
