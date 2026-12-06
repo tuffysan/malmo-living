@@ -64,7 +64,7 @@
   const inviteParams = new URLSearchParams(location.hash.slice(1));
   if (inviteParams.has('invite')) {
     const code=inviteParams.get('invite');
-    if (/^[a-f0-9]{32}$/i.test(code)) localStorage.setItem('ml-pending-invite',code);
+    if (/^[a-f0-9]{32}$/i.test(code)) { try { localStorage.setItem('ml-pending-invite',code); } catch {} }
     history.replaceState(null,'',location.pathname+location.search);
   }
   const redirect = 'https://tuffysan.github.io/malmo-living/';
@@ -117,10 +117,11 @@
   // Keep a second, in-flow login entry in the navigation.
   const nav = document.querySelector('header nav') || document.querySelector('header');
   if (nav) {
+    nav.style.setProperty('flex-wrap','wrap','important');
     const entry = document.createElement('button');
     entry.type = 'button';
     entry.id = 'ml-auth-nav';
-    entry.textContent = 'Logga in / Skapa konto';
+    entry.textContent = 'Logga in';
     entry.style.cssText = 'background:#a21930;color:white;border:0;border-radius:20px;padding:10px 16px;display:inline-block!important;visibility:visible!important';
     entry.addEventListener('click', () => $('ml-auth-open').click());
     nav.append(entry);
@@ -136,7 +137,7 @@
   const dialog = $('ml-auth-dialog');
   const message = (text, error = false) => { $('ml-auth-message').textContent = text; $('ml-auth-message').dataset.error = String(error); };
   const status = text => { $('ml-auth-status').textContent = /kunde inte|väntar på medlemskap/i.test(text) ? text : ''; };
-  const open = () => { if (!dialog.open) dialog.showModal(); };
+  const open = () => { if (!dialog.open) { if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open',''); } };
   $('ml-auth-open').addEventListener('click', open);
   $('ml-auth-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
@@ -157,7 +158,7 @@
   $('ml-register-toggle').onclick=()=>{mode(!registering);message('');};
   const buttonState = () => {
     $('ml-auth-open').textContent = session ? '🎄 Mitt boendekonto' : '🎄 Logga in';
-    if ($('ml-auth-nav')) $('ml-auth-nav').textContent = session ? 'Mitt boendekonto' : 'Logga in / Skapa konto';
+    if ($('ml-auth-nav')) $('ml-auth-nav').textContent = session ? 'Mitt boendekonto' : 'Logga in';
     $('ml-auth-form').hidden = !!session;
     $('ml-register-toggle').hidden = !!session || recovering;
     $('ml-auth-forgot').hidden = !!session || registering;
